@@ -1,0 +1,46 @@
+---
+# Obsidian stellt .deb-Pakete auf GitHub Releases bereit.
+# Wir ermitteln die neueste Version automatisch per API.
+
+- name: Obsidian — Prüfen ob bereits installiert
+  shell: dpkg -l obsidian 2>/dev/null | grep -q '^ii'
+  register: obsidian_check
+  changed_when: false
+  failed_when: false
+
+- name: Obsidian — Neueste Version von GitHub ermitteln
+  uri:
+    url: https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest
+    return_content: true
+  register: obsidian_release
+  changed_when: false
+  when: obsidian_check.rc != 0
+
+- name: Obsidian — .deb-Paket herunterladen
+  vars:
+    obsidian_version: "{{ obsidian_release.json.tag_name | regex_replace('^v', '') }}"
+  get_url:
+    url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v{{ obsidian_version }}/obsidian_{{ obsidian_version }}_amd64.deb"
+    dest: /tmp/obsidian-latest.deb
+    mode: '0644'
+  become: true
+  when: obsidian_check.rc != 0
+
+- name: Obsidian — .deb-Paket installieren
+  apt:
+    deb: /tmp/obsidian-latest.deb
+    state: present
+  become: true
+  when: obsidian_check.rc != 0
+
+- name: Obsidian — fehlende Abhängigkeiten nachinstallieren
+  shell: apt-get install -f -y
+  become: true
+  changed_when: false
+  when: obsidian_check.rc != 0
+
+- name: Obsidian — .deb-Datei aufräumen
+  file:
+    path: /tmp/obsidian-latest.deb
+    state: absent
+  become: true

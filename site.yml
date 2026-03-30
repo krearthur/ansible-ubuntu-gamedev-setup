@@ -1,0 +1,348 @@
+---
+- name: Linux Mint / Ubuntu Setup — Standard-Tools & Software
+  hosts: all
+  gather_facts: true
+
+  vars:
+    # Ergebnis-Tracker: wird pro Rolle befüllt
+    _results: {}
+
+  pre_tasks:
+    - name: APT-Cache aktualisieren
+      apt:
+        update_cache: true
+        cache_valid_time: 3600
+      become: true
+      tags: [always]
+
+    # Linux Mint hat eigenen VERSION_CODENAME (z.B. "wilma").
+    # Für apt-Repos von Docker, VS Code etc. wird der Ubuntu-Basis-Codename benötigt.
+    - name: Ubuntu-Basis-Codename ermitteln (Linux Mint kompatibel)
+      shell: |
+        . /etc/os-release
+        echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}"
+      register: _ubuntu_codename
+      changed_when: false
+      tags: [always]
+
+    - name: Ubuntu-Codename als globalen Fact setzen
+      set_fact:
+        ubuntu_codename: "{{ _ubuntu_codename.stdout | trim }}"
+      tags: [always]
+
+    # ansible_architecture gibt "x86_64" zurück, apt-Repos brauchen "amd64"
+    - name: dpkg-Architektur ermitteln (amd64, arm64, etc.)
+      shell: dpkg --print-architecture
+      register: _dpkg_arch
+      changed_when: false
+      tags: [always]
+
+    - name: dpkg-Architektur als Fact setzen
+      set_fact:
+        dpkg_arch: "{{ _dpkg_arch.stdout | trim }}"
+      tags: [always]
+
+  tasks:
+    # ═══════════════════════════════════════════════════════════
+    #  base
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ base"
+          include_role:
+            name: base
+        - set_fact:
+            _results: "{{ _results | combine({'base': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'base': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ base fehlgeschlagen — wird übersprungen"
+      tags: [base]
+
+    # ═══════════════════════════════════════════════════════════
+    #  shell (zsh)
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ shell"
+          include_role:
+            name: shell
+        - set_fact:
+            _results: "{{ _results | combine({'shell': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'shell': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ shell fehlgeschlagen — wird übersprungen"
+      when: shell_zsh_enabled | bool
+      tags: [shell]
+
+    # ═══════════════════════════════════════════════════════════
+    #  ssh
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ ssh"
+          include_role:
+            name: ssh
+        - set_fact:
+            _results: "{{ _results | combine({'ssh': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'ssh': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ ssh fehlgeschlagen — wird übersprungen"
+      when: ssh_enabled | bool
+      tags: [ssh]
+
+    # ═══════════════════════════════════════════════════════════
+    #  java
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ java"
+          include_role:
+            name: java
+        - set_fact:
+            _results: "{{ _results | combine({'java': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'java': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ java fehlgeschlagen — wird übersprungen"
+      when: java_enabled | bool
+      tags: [java]
+
+    # ═══════════════════════════════════════════════════════════
+    #  docker
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ docker"
+          include_role:
+            name: docker
+        - set_fact:
+            _results: "{{ _results | combine({'docker': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'docker': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ docker fehlgeschlagen — wird übersprungen"
+      when: docker_enabled | bool
+      tags: [docker]
+
+    # ═══════════════════════════════════════════════════════════
+    #  python
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ python"
+          include_role:
+            name: python
+        - set_fact:
+            _results: "{{ _results | combine({'python': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'python': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ python fehlgeschlagen — wird übersprungen"
+      when: python_enabled | bool
+      tags: [python]
+
+    # ═══════════════════════════════════════════════════════════
+    #  node
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ node"
+          include_role:
+            name: node
+        - set_fact:
+            _results: "{{ _results | combine({'node': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'node': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ node fehlgeschlagen — wird übersprungen"
+      when: node_enabled | bool
+      tags: [node]
+
+    # ═══════════════════════════════════════════════════════════
+    #  dev-tools
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ dev-tools"
+          include_role:
+            name: dev-tools
+        - set_fact:
+            _results: "{{ _results | combine({'dev-tools': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'dev-tools': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ dev-tools fehlgeschlagen — wird übersprungen"
+      tags: [dev-tools]
+
+    # ═══════════════════════════════════════════════════════════
+    #  vscode
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ vscode"
+          include_role:
+            name: vscode
+        - set_fact:
+            _results: "{{ _results | combine({'vscode': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'vscode': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ vscode fehlgeschlagen — wird übersprungen"
+      when: vscode_enabled | bool
+      tags: [vscode]
+
+    # ═══════════════════════════════════════════════════════════
+    #  cursor
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ cursor"
+          include_role:
+            name: cursor
+        - set_fact:
+            _results: "{{ _results | combine({'cursor': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'cursor': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ cursor fehlgeschlagen — wird übersprungen"
+      when: cursor_enabled | bool
+      tags: [cursor]
+
+    # ═══════════════════════════════════════════════════════════
+    #  unity
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ unity"
+          include_role:
+            name: unity
+        - set_fact:
+            _results: "{{ _results | combine({'unity': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'unity': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ unity fehlgeschlagen — wird übersprungen"
+      when: unity_enabled | bool
+      tags: [unity]
+
+    # ═══════════════════════════════════════════════════════════
+    #  media
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ media"
+          include_role:
+            name: media
+        - set_fact:
+            _results: "{{ _results | combine({'media': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'media': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ media fehlgeschlagen — wird übersprungen"
+      when: media_enabled | bool
+      tags: [media]
+
+    # ═══════════════════════════════════════════════════════════
+    #  brave
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ brave"
+          include_role:
+            name: brave
+        - set_fact:
+            _results: "{{ _results | combine({'brave': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'brave': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ brave fehlgeschlagen — wird übersprungen"
+      when: brave_enabled | bool
+      tags: [brave]
+
+    # ═══════════════════════════════════════════════════════════
+    #  obsidian
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ obsidian"
+          include_role:
+            name: obsidian
+        - set_fact:
+            _results: "{{ _results | combine({'obsidian': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'obsidian': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ obsidian fehlgeschlagen — wird übersprungen"
+      when: obsidian_enabled | bool
+      tags: [obsidian]
+
+    # ═══════════════════════════════════════════════════════════
+    #  godot
+    # ═══════════════════════════════════════════════════════════
+    - block:
+        - name: "▶ godot"
+          include_role:
+            name: godot
+        - set_fact:
+            _results: "{{ _results | combine({'godot': 'OK'}) }}"
+      rescue:
+        - set_fact:
+            _results: "{{ _results | combine({'godot': 'FEHLER: ' + ansible_failed_result.msg | default('unbekannt')}) }}"
+        - debug:
+            msg: "⚠ godot fehlgeschlagen — wird übersprungen"
+      when: godot_enabled | bool
+      tags: [godot]
+
+  # ═══════════════════════════════════════════════════════════════
+  #  ABSCHLUSSBERICHT
+  # ═══════════════════════════════════════════════════════════════
+  post_tasks:
+    - name: Installierte Rollen zählen
+      set_fact:
+        _ok_count: "{{ _results | dict2items | selectattr('value', 'equalto', 'OK') | list | length }}"
+        _fail_count: "{{ _results | dict2items | rejectattr('value', 'equalto', 'OK') | list | length }}"
+      tags: [always]
+
+    - name: "══════════ ABSCHLUSSBERICHT ══════════"
+      debug:
+        msg: |
+          ╔══════════════════════════════════════════════════════════╗
+          ║               SETUP ABSCHLUSSBERICHT                    ║
+          ╠══════════════════════════════════════════════════════════╣
+          {% for role, status in _results.items() | sort %}
+          ║  {{ '✔' if status == 'OK' else '✘' }}  {{ '%-16s' | format(role) }} {{ status }}
+          {% endfor %}
+          ╠══════════════════════════════════════════════════════════╣
+          ║  Erfolgreich: {{ _ok_count }}/{{ (_ok_count | int) + (_fail_count | int) }}     Fehlgeschlagen: {{ _fail_count }}{{ ' ' * 20 }}║
+          ╚══════════════════════════════════════════════════════════╝
+          {% if _fail_count | int > 0 %}
+
+          Fehlgeschlagene Rollen können einzeln wiederholt werden:
+            ansible-playbook site.yml --tags <rolle> --ask-become-pass
+          {% endif %}
+
+          Log: {{ setup_home }}/setup-report.log
+      tags: [always]
+
+    - name: Abschlussbericht in Datei schreiben
+      copy:
+        dest: "{{ setup_home }}/setup-report.log"
+        content: |
+          ════════════════════════════════════════════════════════════
+           SETUP ABSCHLUSSBERICHT — {{ ansible_date_time.iso8601 }}
+          ════════════════════════════════════════════════════════════
+          Host:   {{ ansible_hostname }}
+          System: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          ════════════════════════════════════════════════════════════
+          {% for role, status in _results.items() | sort %}
+          {{ '✔' if status == 'OK' else '✘' }}  {{ '%-16s' | format(role) }} {{ status }}
+          {% endfor %}
+          ════════════════════════════════════════════════════════════
+          Erfolgreich: {{ _ok_count }}/{{ (_ok_count | int) + (_fail_count | int) }}   Fehlgeschlagen: {{ _fail_count }}
+          ════════════════════════════════════════════════════════════
+        mode: '0644'
+      become: false
+      tags: [always]

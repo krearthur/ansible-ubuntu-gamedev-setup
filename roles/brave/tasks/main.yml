@@ -1,0 +1,52 @@
+---
+- name: Brave Browser — GPG-Key hinzufügen
+  shell: |
+    curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+      https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+  args:
+    creates: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+  become: true
+
+- name: Brave Browser — Ältere Repo-Konfigurationen entfernen (Duplikat-Vermeidung)
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/sources.list.d/brave-browser-release.sources
+    - /etc/apt/sources.list.d/brave-browser-release.list
+  become: true
+
+- name: Brave Browser — Repository einrichten
+  copy:
+    dest: /etc/apt/sources.list.d/brave-browser-release.list
+    content: |
+      deb [arch={{ dpkg_arch }} signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main
+    mode: '0644'
+  become: true
+
+- name: APT-Cache nach Brave-Repo aktualisieren
+  apt:
+    update_cache: true
+  become: true
+
+- name: Brave Browser installieren
+  apt:
+    name: brave-browser
+    state: present
+  become: true
+
+- name: Brave als Standard-Browser setzen
+  shell: |
+    xdg-settings set default-web-browser brave-browser.desktop
+  become: false
+  when: brave_set_default | bool
+  changed_when: false
+
+- name: MIME-Types für Brave registrieren
+  shell: |
+    xdg-mime default brave-browser.desktop x-scheme-handler/http
+    xdg-mime default brave-browser.desktop x-scheme-handler/https
+    xdg-mime default brave-browser.desktop text/html
+  become: false
+  when: brave_set_default | bool
+  changed_when: false

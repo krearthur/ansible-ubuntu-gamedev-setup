@@ -1,0 +1,59 @@
+---
+- name: Zsh installieren
+  apt:
+    name: zsh
+    state: present
+  become: true
+
+- name: Prüfen ob Oh My Zsh bereits installiert ist
+  stat:
+    path: "{{ setup_home }}/.oh-my-zsh"
+  register: omz_installed
+
+- name: Oh My Zsh installieren
+  shell: |
+    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  args:
+    creates: "{{ setup_home }}/.oh-my-zsh"
+  become: false
+  when: not omz_installed.stat.exists
+
+- name: .zshrc konfigurieren — Theme setzen
+  lineinfile:
+    path: "{{ setup_home }}/.zshrc"
+    regexp: '^ZSH_THEME='
+    line: 'ZSH_THEME="{{ oh_my_zsh_theme }}"'
+  become: false
+
+- name: .zshrc konfigurieren — Plugins setzen
+  lineinfile:
+    path: "{{ setup_home }}/.zshrc"
+    regexp: '^plugins='
+    line: "plugins=({{ oh_my_zsh_plugins | join(' ') }})"
+  become: false
+
+- name: Standard-Shell auf Zsh setzen
+  user:
+    name: "{{ setup_user }}"
+    shell: "{{ shell_default }}"
+  become: true
+
+- name: Nützliche Zsh-Aliases eintragen
+  blockinfile:
+    path: "{{ setup_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED — aliases"
+    block: |
+      alias ll='ls -alFh'
+      alias la='ls -A'
+      alias ..='cd ..'
+      alias ...='cd ../..'
+      alias grep='grep --color=auto'
+      alias df='df -h'
+      alias du='du -h'
+      alias ports='ss -tulpn'
+      alias myip='curl -s ifconfig.me'
+      # bat statt cat
+      command -v bat  &>/dev/null && alias cat='bat --style=plain'
+      # fzf history search
+      export FZF_DEFAULT_OPTS='--height 40% --reverse --border'
+  become: false

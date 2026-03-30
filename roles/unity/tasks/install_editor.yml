@@ -1,0 +1,47 @@
+---
+# Unity Hub erwartet: ~/Unity/Hub/Editor/<version>/Editor/Unity
+# Die tar.xz hat eine Top-Level-Dir, darunter direkt die Dateien (Unity, Data/, libs).
+# Wir entpacken mit --strip-components=1 nach .../Editor/ damit die Struktur stimmt.
+
+- name: "Unity {{ editor.version }} — Prüfen ob bereits installiert"
+  stat:
+    path: "{{ unity_install_dir }}/{{ editor.version }}/Editor/Unity"
+  register: editor_installed
+
+- name: "Unity {{ editor.version }} — tar.xz herunterladen"
+  get_url:
+    url: "{{ editor.url }}"
+    dest: "/tmp/Unity-{{ editor.version }}.tar.xz"
+    mode: '0644'
+  become: false
+  when: not editor_installed.stat.exists
+  timeout: 600
+
+- name: "Unity {{ editor.version }} — Zielverzeichnis anlegen"
+  file:
+    path: "{{ unity_install_dir }}/{{ editor.version }}/Editor"
+    state: directory
+    mode: '0755'
+  become: false
+  when: not editor_installed.stat.exists
+
+- name: "Unity {{ editor.version }} — Archiv entpacken"
+  shell: |
+    tar -xJf /tmp/Unity-{{ editor.version }}.tar.xz \
+      --strip-components=1 \
+      -C {{ unity_install_dir }}/{{ editor.version }}/Editor
+  become: false
+  when: not editor_installed.stat.exists
+  timeout: 300
+
+- name: "Unity {{ editor.version }} — Download aufräumen"
+  file:
+    path: "/tmp/Unity-{{ editor.version }}.tar.xz"
+    state: absent
+
+- name: "Unity {{ editor.version }} — Symlink in /usr/local/bin"
+  file:
+    src: "{{ unity_install_dir }}/{{ editor.version }}/Editor/Unity"
+    dest: "/usr/local/bin/unity-{{ editor.version }}"
+    state: link
+  become: true

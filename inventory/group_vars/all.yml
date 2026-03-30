@@ -1,0 +1,174 @@
+---
+# ─────────────────────────────────────────────
+#  Benutzer-Konfiguration
+# ─────────────────────────────────────────────
+# lookup('env') liest die echte User-Umgebung, nicht die von become/root
+setup_user: "{{ lookup('env', 'USER') }}"
+setup_home: "{{ lookup('env', 'HOME') }}"
+
+# ─────────────────────────────────────────────
+#  Git
+# ─────────────────────────────────────────────
+git_user_name: "DEIN_NAME"           # ← anpassen
+git_user_email: "DEINE_EMAIL"        # ← anpassen
+
+# ─────────────────────────────────────────────
+#  SSH Key (für GitHub)
+# ─────────────────────────────────────────────
+ssh_enabled: true
+ssh_key_name: id_ed25519_github
+ssh_key_comment: "{{ git_user_email }}"
+ssh_key_title: "{{ ansible_hostname }} — ansible-setup"
+
+# ─────────────────────────────────────────────
+#  Basis-Pakete (apt)
+# ─────────────────────────────────────────────
+base_packages:
+  - curl
+  - wget
+  - git
+  - vim
+  - neovim
+  - tmux
+  - htop
+  - btop
+  - tree
+  - jq
+  - fzf
+  - ripgrep
+  - fd-find
+  - bat
+  - unzip
+  - zip
+  - build-essential
+  - make
+  - cmake
+  - pkg-config
+  - software-properties-common
+  - apt-transport-https
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - net-tools
+  - dnsutils
+  - nmap
+  - traceroute
+  - rsync
+  - openssh-client
+  - xclip
+  - xsel
+
+# ─────────────────────────────────────────────
+#  Shell
+# ─────────────────────────────────────────────
+shell_zsh_enabled: true
+shell_default: /usr/bin/zsh
+oh_my_zsh_theme: "agnoster"
+oh_my_zsh_plugins:
+  - git
+  - docker
+  - fzf
+  - z
+  - sudo
+  - command-not-found
+
+# ─────────────────────────────────────────────
+#  Java
+# ─────────────────────────────────────────────
+java_enabled: true
+java_version: 21          # LTS: 21 (aktuell), 17, 11 — oder "default" für Distro-Standard
+java_set_default: true    # JAVA_HOME + update-alternatives setzen
+
+# ─────────────────────────────────────────────
+#  Docker
+# ─────────────────────────────────────────────
+docker_enabled: true
+docker_compose_version: "v2.24.6"
+
+# ─────────────────────────────────────────────
+#  Node.js (via nvm)
+# ─────────────────────────────────────────────
+node_enabled: true
+nvm_version: "0.39.7"
+node_version: "lts/*"
+node_global_packages:
+  - typescript
+  - ts-node
+  - prettier
+  - eslint
+  - "@anthropic-ai/claude-code"   # Claude Code CLI
+
+# ─────────────────────────────────────────────
+#  Python
+# ─────────────────────────────────────────────
+python_enabled: true
+python_packages:
+  - python3-pip
+  - python3-venv
+  - python3-dev
+  - pipx
+
+pipx_packages:
+  - poetry
+  - ruff
+  - black
+  - httpie
+  - ansible-lint
+
+# ─────────────────────────────────────────────
+#  VS Code
+# ─────────────────────────────────────────────
+vscode_enabled: true
+vscode_extensions: []
+# vscode_extensions:
+#   - ms-vscode.csharp
+#   - unity.vscode-unity
+#   - dbaeumer.vscode-eslint
+
+# ─────────────────────────────────────────────
+#  Unity
+# ─────────────────────────────────────────────
+unity_enabled: true
+unity_install_dir: "{{ setup_home }}/Unity/Hub/Editor"   # Unity Hub Standard-Pfad
+unity_editors:
+  - version: "2021.3.45f2"
+    url: "https://download.unity3d.com/download_unity/88f88f591b2e/LinuxEditorInstaller/Unity-2021.3.45f2.tar.xz"
+  - version: "2022.3.62f3"
+    url: "https://download.unity3d.com/download_unity/96770f904ca7/LinuxEditorInstaller/Unity-2022.3.62f3.tar.xz"
+  # Weitere Versionen einfach anhängen:
+  # - version: "6000.0.25f1"
+  #   url: "https://download.unity3d.com/download_unity/..."
+
+# ─────────────────────────────────────────────
+#  Media & Kreativ-Tools
+# ─────────────────────────────────────────────
+media_enabled: true
+media_packages_apt:
+  - audacity
+  - ffmpeg
+  - vlc
+  - gimp
+
+blender_install_method: flatpak   # "flatpak" (aktuell, empfohlen für Mint) oder "apt" (Distro-Version)
+
+# ─────────────────────────────────────────────
+#  Brave Browser
+# ─────────────────────────────────────────────
+brave_enabled: true
+brave_set_default: true        # Als Standard-Browser setzen
+
+# ─────────────────────────────────────────────
+#  Cursor IDE
+# ─────────────────────────────────────────────
+cursor_enabled: true
+cursor_download_url: "https://api2.cursor.sh/updates/download/golden/linux-x64-deb/cursor/latest"
+
+# ─────────────────────────────────────────────
+#  Obsidian
+# ─────────────────────────────────────────────
+obsidian_enabled: true
+
+# ─────────────────────────────────────────────
+#  Godot Engine
+# ─────────────────────────────────────────────
+godot_enabled: true

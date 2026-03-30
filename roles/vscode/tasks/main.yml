@@ -1,0 +1,39 @@
+---
+- name: VS Code — GPG-Key hinzufügen
+  shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+      | gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg
+    chmod a+r /etc/apt/keyrings/microsoft.gpg
+  args:
+    creates: /etc/apt/keyrings/microsoft.gpg
+  become: true
+
+- name: VS Code — Repository einrichten (Ubuntu-Codename, Linux Mint kompatibel)
+  copy:
+    dest: /etc/apt/sources.list.d/vscode.list
+    content: |
+      deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main
+    mode: '0644'
+  become: true
+
+- name: APT-Cache nach VS Code-Repo aktualisieren
+  apt:
+    update_cache: true
+  become: true
+
+- name: VS Code installieren
+  apt:
+    name: code
+    state: present
+  become: true
+
+- name: VS Code — Erweiterungen installieren
+  shell: "code --install-extension {{ item }} --force"
+  loop: "{{ vscode_extensions }}"
+  become: false
+  when: vscode_extensions | length > 0
+  environment:
+    DISPLAY: "{{ lookup('env', 'DISPLAY') | default(':0', true) }}"
+  changed_when: false
+  ignore_errors: true

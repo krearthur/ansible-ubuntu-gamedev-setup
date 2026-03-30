@@ -1,0 +1,53 @@
+---
+- name: Godot — Neueste Version von GitHub ermitteln
+  uri:
+    url: https://api.github.com/repos/godotengine/godot/releases/latest
+    return_content: true
+  register: godot_release
+  changed_when: false
+
+- name: Godot — Version setzen
+  set_fact:
+    godot_version: "{{ godot_release.json.tag_name | regex_replace('^v?', '') | regex_replace('-stable$', '') }}"
+
+- name: Godot — Prüfen ob bereits installiert
+  stat:
+    path: /usr/local/bin/godot
+  register: godot_installed
+
+- name: Godot — Herunterladen
+  get_url:
+    url: "https://downloads.godotengine.org/?version={{ godot_version }}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+    dest: /tmp/godot.zip
+    mode: '0644'
+  become: true
+  when: not godot_installed.stat.exists
+
+- name: Godot — Entpacken und installieren
+  shell: |
+    unzip -o /tmp/godot.zip -d /tmp/godot
+    mv /tmp/godot/Godot_v*_linux.x86_64 /usr/local/bin/godot
+    chmod 755 /usr/local/bin/godot
+    rm -rf /tmp/godot /tmp/godot.zip
+  become: true
+  when: not godot_installed.stat.exists
+
+- name: Godot — Desktop-Eintrag erstellen
+  copy:
+    dest: /usr/share/applications/godot.desktop
+    content: |
+      [Desktop Entry]
+      Name=Godot Engine
+      Comment=Godot Game Engine
+      Exec=/usr/local/bin/godot %U
+      Icon=godot
+      Type=Application
+      Categories=Development;IDE;Game;
+      StartupWMClass=Godot
+      MimeType=application/x-godot-project;
+    mode: '0644'
+  become: true
+
+- name: Godot — Version ausgeben
+  debug:
+    msg: "Godot {{ godot_version }} installiert"

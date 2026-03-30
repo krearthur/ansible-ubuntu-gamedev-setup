@@ -1,0 +1,44 @@
+---
+# ─── Unity Hub ────────────────────────────────────────────────────────────────
+- name: Unity Hub — GPG-Key hinzufügen
+  shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://hub.unity3d.com/linux/keys/public \
+      | gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg
+    chmod a+r /etc/apt/keyrings/unityhub.gpg
+  args:
+    creates: /etc/apt/keyrings/unityhub.gpg
+  become: true
+
+- name: Unity Hub — Repository einrichten
+  copy:
+    dest: /etc/apt/sources.list.d/unityhub.list
+    content: |
+      deb [arch=amd64 signed-by=/etc/apt/keyrings/unityhub.gpg] https://hub.unity3d.com/linux/repos/deb stable main
+    mode: '0644'
+  become: true
+
+- name: APT-Cache nach Unity-Hub-Repo aktualisieren
+  apt:
+    update_cache: true
+  become: true
+
+- name: Unity Hub installieren
+  apt:
+    name: unityhub
+    state: present
+  become: true
+
+# ─── Unity Editoren (direkte tar.xz Downloads) ───────────────────────────────
+- name: Unity Editors — Basisverzeichnis anlegen
+  file:
+    path: "{{ unity_install_dir }}"
+    state: directory
+    mode: '0755'
+  become: false
+
+- name: Unity Editors — Versionen installieren
+  include_tasks: install_editor.yml
+  loop: "{{ unity_editors }}"
+  loop_control:
+    loop_var: editor

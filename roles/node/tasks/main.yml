@@ -1,0 +1,53 @@
+---
+- name: nvm installieren
+  shell: |
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v{{ nvm_version }}/install.sh | bash
+  args:
+    creates: "{{ setup_home }}/.nvm/nvm.sh"
+  become: false
+
+- name: nvm in .zshrc einbinden
+  blockinfile:
+    path: "{{ setup_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED — nvm"
+    block: |
+      export NVM_DIR="$HOME/.nvm"
+      [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+      [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+  become: false
+  when: shell_zsh_enabled | bool
+
+- name: nvm in .bashrc einbinden
+  blockinfile:
+    path: "{{ setup_home }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED — nvm"
+    block: |
+      export NVM_DIR="$HOME/.nvm"
+      [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+      [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+  become: false
+  when: not (shell_zsh_enabled | bool)
+
+- name: Node.js installieren
+  shell: |
+    export NVM_DIR="{{ setup_home }}/.nvm"
+    source "$NVM_DIR/nvm.sh"
+    nvm install {{ node_version }}
+    nvm alias default {{ node_version }}
+  args:
+    executable: /bin/bash
+  become: false
+  register: node_install
+  changed_when: "'is already installed' not in node_install.stderr"
+
+- name: Globale Node-Pakete installieren
+  shell: |
+    export NVM_DIR="{{ setup_home }}/.nvm"
+    source "$NVM_DIR/nvm.sh"
+    npm install -g {{ item }}
+  args:
+    executable: /bin/bash
+  loop: "{{ node_global_packages }}"
+  become: false
+  register: npm_install
+  changed_when: "'added' in npm_install.stdout or 'updated' in npm_install.stdout"

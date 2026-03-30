@@ -1,0 +1,37 @@
+---
+- name: OpenJDK installieren
+  apt:
+    name: "{{ 'default-jdk' if java_version == 'default' else 'openjdk-' ~ java_version ~ '-jdk' }}"
+    state: present
+  become: true
+
+- name: JAVA_HOME in /etc/environment eintragen
+  shell: |
+    java_bin=$(update-alternatives --list java | head -1)
+    java_home=$(dirname "$(dirname "$java_bin")")
+    grep -q "^JAVA_HOME=" /etc/environment && \
+      sed -i "s|^JAVA_HOME=.*|JAVA_HOME=$java_home|" /etc/environment || \
+      echo "JAVA_HOME=$java_home" >> /etc/environment
+  become: true
+  when: java_set_default | bool
+
+- name: JAVA_HOME in .zshrc eintragen
+  blockinfile:
+    path: "{{ setup_home }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED — java"
+    block: |
+      export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
+      export PATH="$JAVA_HOME/bin:$PATH"
+  become: false
+  when:
+    - java_set_default | bool
+    - shell_zsh_enabled | bool
+
+- name: Java-Version anzeigen
+  command: java -version
+  register: java_version_output
+  changed_when: false
+
+- name: Java-Version ausgeben
+  debug:
+    msg: "{{ java_version_output.stderr }}"

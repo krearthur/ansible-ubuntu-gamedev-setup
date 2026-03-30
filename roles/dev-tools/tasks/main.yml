@@ -1,0 +1,88 @@
+---
+# ─── Git Konfiguration ────────────────────────────────────────────────────────
+- name: Git — globale Konfiguration setzen
+  community.general.git_config:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - { key: "user.name",          value: "{{ git_user_name }}" }
+    - { key: "user.email",         value: "{{ git_user_email }}" }
+    - { key: "core.editor",        value: "nvim" }
+    - { key: "core.autocrlf",      value: "input" }
+    - { key: "pull.rebase",        value: "false" }
+    - { key: "init.defaultBranch", value: "main" }
+    - { key: "color.ui",           value: "auto" }
+  become: false
+
+# ─── GitHub CLI ───────────────────────────────────────────────────────────────
+- name: GitHub CLI — GPG-Key hinzufügen
+  shell: |
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      | gpg --dearmor -o /usr/share/keyrings/githubcli-archive-keyring.gpg
+  args:
+    creates: /usr/share/keyrings/githubcli-archive-keyring.gpg
+  become: true
+
+- name: GitHub CLI — Repository einrichten
+  apt_repository:
+    repo: "deb [arch={{ dpkg_arch }} signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main"
+    state: present
+    filename: github-cli
+  become: true
+
+- name: GitHub CLI installieren
+  apt:
+    name: gh
+    state: present
+    update_cache: true
+  become: true
+
+# ─── lazygit ──────────────────────────────────────────────────────────────────
+- name: lazygit — aktuellste Version ermitteln
+  uri:
+    url: https://api.github.com/repos/jesseduffield/lazygit/releases/latest
+    return_content: true
+  register: lazygit_release
+  changed_when: false
+
+- name: lazygit — Architektur-Mapping setzen
+  set_fact:
+    lazygit_arch: "{{ {'x86_64': 'x86_64', 'aarch64': 'arm64', 'armv7l': 'armv6'}[ansible_architecture] | default('x86_64') }}"
+
+- name: lazygit installieren
+  vars:
+    lazygit_version: "{{ lazygit_release.json.tag_name | regex_replace('^v', '') }}"
+  shell: |
+    curl -Lo /tmp/lazygit.tar.gz \
+      "https://github.com/jesseduffield/lazygit/releases/download/v{{ lazygit_version }}/lazygit_{{ lazygit_version }}_Linux_{{ lazygit_arch }}.tar.gz"
+    tar -xzf /tmp/lazygit.tar.gz -C /tmp lazygit
+    mv /tmp/lazygit /usr/local/bin/lazygit
+    chmod 755 /usr/local/bin/lazygit
+    rm /tmp/lazygit.tar.gz
+  args:
+    creates: /usr/local/bin/lazygit
+  become: true
+
+# ─── direnv ───────────────────────────────────────────────────────────────────
+- name: direnv installieren
+  apt:
+    name: direnv
+    state: present
+  become: true
+
+- name: direnv in .zshrc aktivieren
+  lineinfile:
+    path: "{{ setup_home }}/.zshrc"
+    line: 'eval "$(direnv hook zsh)"'
+    state: present
+  become: false
+  when: shell_zsh_enabled | bool
+
+- name: direnv in .bashrc aktivieren
+  lineinfile:
+    path: "{{ setup_home }}/.bashrc"
+    line: 'eval "$(direnv hook bash)"'
+    state: present
+  become: false
+  when: not (shell_zsh_enabled | bool)

@@ -1,0 +1,7 @@
+*.retry
+*.pyc
+__pycache__/
+.vault_pass
+vault_pass.txt
+inventory/hosts_local.yml
+*.log

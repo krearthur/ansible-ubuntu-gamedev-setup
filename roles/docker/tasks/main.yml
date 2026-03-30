@@ -1,0 +1,60 @@
+---
+- name: Alte Docker-Pakete entfernen (falls vorhanden)
+  apt:
+    name:
+      - docker
+      - docker-engine
+      - docker.io
+      - containerd
+      - runc
+    state: absent
+  become: true
+  ignore_errors: true
+
+- name: Docker GPG-Key hinzufügen
+  shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+      | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    chmod a+r /etc/apt/keyrings/docker.gpg
+  args:
+    creates: /etc/apt/keyrings/docker.gpg
+  become: true
+
+- name: Docker-Repository einrichten (Ubuntu-Codename, Linux Mint kompatibel)
+  copy:
+    dest: /etc/apt/sources.list.d/docker.list
+    content: |
+      deb [arch={{ dpkg_arch }} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu {{ ubuntu_codename }} stable
+    mode: '0644'
+  become: true
+
+- name: APT-Cache nach Docker-Repo aktualisieren
+  apt:
+    update_cache: true
+  become: true
+
+- name: Docker installieren
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+  become: true
+
+- name: Docker-Service aktivieren und starten
+  service:
+    name: docker
+    state: started
+    enabled: true
+  become: true
+
+- name: Benutzer zur docker-Gruppe hinzufügen
+  user:
+    name: "{{ setup_user }}"
+    groups: docker
+    append: true
+  become: true

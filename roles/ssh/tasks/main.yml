@@ -1,0 +1,56 @@
+---
+- name: SSH — Prüfen ob Key bereits existiert
+  stat:
+    path: "{{ setup_home }}/.ssh/{{ ssh_key_name }}"
+  register: ssh_key_file
+
+- name: SSH — .ssh Verzeichnis anlegen
+  file:
+    path: "{{ setup_home }}/.ssh"
+    state: directory
+    mode: '0700'
+    owner: "{{ setup_user }}"
+  become: false
+
+- name: SSH — Ed25519 Key generieren
+  community.crypto.openssh_keypair:
+    path: "{{ setup_home }}/.ssh/{{ ssh_key_name }}"
+    type: ed25519
+    comment: "{{ ssh_key_comment }}"
+    mode: '0600'
+    owner: "{{ setup_user }}"
+  become: false
+  when: not ssh_key_file.stat.exists
+
+- name: SSH — Config für GitHub anlegen
+  blockinfile:
+    path: "{{ setup_home }}/.ssh/config"
+    marker: "# {mark} ANSIBLE MANAGED — github"
+    block: |
+      Host github.com
+        HostName github.com
+        User git
+        IdentityFile ~/.ssh/{{ ssh_key_name }}
+        AddKeysToAgent yes
+    create: true
+    mode: '0600'
+  become: false
+
+- name: SSH — Public Key einlesen
+  slurp:
+    src: "{{ setup_home }}/.ssh/{{ ssh_key_name }}.pub"
+  register: ssh_pubkey
+
+- name: SSH — Public Key ausgeben
+  debug:
+    msg: |
+      ══════════════════════════════════════════════════════════════
+        Dein GitHub SSH Public Key:
+      ══════════════════════════════════════════════════════════════
+      {{ ssh_pubkey.content | b64decode | trim }}
+      ══════════════════════════════════════════════════════════════
+        Füge diesen Key auf GitHub hinzu:
+          https://github.com/settings/ssh/new
+        Oder per gh CLI (nach dem Login):
+          gh ssh-key add ~/.ssh/{{ ssh_key_name }}.pub --title "{{ ssh_key_title }}"
+      ══════════════════════════════════════════════════════════════

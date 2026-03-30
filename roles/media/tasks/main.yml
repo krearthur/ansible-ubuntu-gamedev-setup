@@ -1,0 +1,34 @@
+---
+- name: Media-Pakete via apt installieren
+  apt:
+    name: "{{ media_packages_apt }}"
+    state: present
+  become: true
+
+# ─── Blender ──────────────────────────────────────────────────────────────────
+- name: Blender via Flatpak — flatpak sicherstellen
+  apt:
+    name: flatpak
+    state: present
+  become: true
+  when: blender_install_method == 'flatpak'
+
+- name: Blender via Flatpak — Flathub-Repo hinzufügen
+  shell: flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  become: true
+  changed_when: false
+  when: blender_install_method == 'flatpak'
+
+- name: Blender via Flatpak installieren (aktuellste Version)
+  community.general.flatpak:
+    name: org.blender.Blender
+    state: present
+  become: true
+  when: blender_install_method == 'flatpak'
+
+- name: Blender via apt installieren (Distro-Version)
+  apt:
+    name: blender
+    state: present
+  become: true
+  when: blender_install_method == 'apt'

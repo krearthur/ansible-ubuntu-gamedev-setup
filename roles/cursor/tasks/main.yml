@@ -1,0 +1,35 @@
+---
+# Cursor IDE wird als .deb-Paket heruntergeladen und via dpkg installiert.
+# Desktop-Eintrag, Icon und PATH-Integration kommen durch das .deb automatisch.
+
+- name: Prüfen ob Cursor bereits installiert ist
+  shell: dpkg -l cursor 2>/dev/null | grep -q '^ii'
+  register: cursor_check
+  changed_when: false
+  failed_when: false
+
+- name: Cursor — .deb-Paket herunterladen
+  get_url:
+    url: "{{ cursor_download_url }}"
+    dest: /tmp/cursor-latest.deb
+    mode: '0644'
+  become: true
+  when: cursor_check.rc != 0
+
+- name: Cursor — .deb-Paket installieren
+  apt:
+    deb: /tmp/cursor-latest.deb
+    state: present
+  become: true
+  when: cursor_check.rc != 0
+
+- name: Cursor — .deb-Datei aufräumen
+  file:
+    path: /tmp/cursor-latest.deb
+    state: absent
+  become: true
+
+- name: Cursor — fehlende Abhängigkeiten nachinstallieren
+  shell: apt-get install -f -y
+  become: true
+  changed_when: false
